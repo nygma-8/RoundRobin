@@ -17,7 +17,11 @@ instead. One phone, passed around.
 | Round-robin turn order | `playerIdx` rotates after every resolved turn |
 | Second batch for later in the night | `BATCHES[3..5]`, toggled by the batch chip |
 | Most Likely To round (rapid-fire, everyone votes) | `MLT[]` + sequential voting + results bars |
-| End-of-night summary + copy for the group chat | `#sum` + clipboard |
+| **Truth or Dare mode** (house rule: two truths max in a row — the third consecutive turn locks Truth and forces a dare) | `#tod` + `TRUTHS` / `TDARES`, per-player `truthStreak` |
+| Spicy set (bolder truths & dares) | `SPICY_T` / `SPICY_D` behind the "Spicy set" chip |
+| Trivia tie-breaker for refusing a dare | `TRIVIA[]` — right = off the hook, wrong = the dare stands |
+| Team dares for pairs | `TEAM[]` — current player + next in the circle, named on the card |
+| End-of-night summary + copy for the group chat | `#sum` (pass / dare / skip / truth / MLT columns) + clipboard |
 | Circle survives a refresh | `localStorage.roundrobin` |
 
 ## Files

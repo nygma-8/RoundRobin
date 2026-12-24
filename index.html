@@ -37,6 +37,7 @@ button.chip{cursor:pointer}
 .btn-teal:hover{background:var(--teal-ink);border-color:var(--teal-ink);color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
 .btn:active{transform:translateY(1px)}
+.btn.on{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-ink);font-weight:700}
 
 /* setup */
 h1{font-family:var(--display);font-size:30px;font-weight:800;letter-spacing:-.01em;margin:22px 0 6px}
@@ -85,7 +86,7 @@ h1{font-family:var(--display);font-size:30px;font-weight:800;letter-spacing:-.01
 /* summary */
 .sum-card{padding:22px}
 .sum-card h2{font-family:var(--display);font-size:20px;margin:0 0 4px}
-.srow{display:grid;grid-template-columns:1.2fr repeat(4,auto);gap:8px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px;align-items:center}
+.srow{display:grid;grid-template-columns:1.2fr repeat(5,auto);gap:8px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px;align-items:center}
 .srow .sh{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
 .srow .sv{font-family:var(--mono);font-size:13px;text-align:center;min-width:26px}
 .mvp{margin-top:16px;padding:12px 16px;background:var(--amber-soft);border-radius:12px;color:var(--amber);font-weight:500;font-size:14px}
@@ -118,6 +119,11 @@ h1{font-family:var(--display);font-size:30px;font-weight:800;letter-spacing:-.01
         <button class="btn btn-teal" id="add-btn">Add</button>
       </div>
       <div class="plist" id="plist"></div>
+      <label style="margin-top:16px">Which game tonight?</label>
+      <div class="addrow">
+        <button class="btn on" id="mode-rr" style="flex:1">Prompt round-robin</button>
+        <button class="btn" id="mode-tod" style="flex:1">Truth or Dare</button>
+      </div>
       <div class="startrow">
         <button class="btn btn-primary" id="start-btn" disabled>Start the circle →</button>
       </div>
@@ -156,6 +162,46 @@ h1{font-family:var(--display);font-size:30px;font-weight:800;letter-spacing:-.01
       <div class="acts"><button class="btn btn-primary" id="drawn-done">Done → next player</button></div>
     </div>
     <div class="toolbar"><button class="btn" id="mlt-btn">Most Likely To round →</button></div>
+  </section>
+
+  <!-- ============ TRUTH OR DARE ============ -->
+  <section id="tod" hidden>
+    <div class="prog">
+      <span class="n" id="tod-n">turn 1</span>
+      <span class="bar"><i id="tod-bar" style="width:0%"></i></span>
+      <button class="end" id="tod-end">end night</button>
+    </div>
+    <div class="card pcard">
+      <span class="pcat">Truth or Dare</span>
+      <p class="prompt" id="tod-prompt">Truth or dare, <span id="tod-who"></span>?</p>
+      <div class="whose" id="tod-streak"></div>
+      <div class="acts" id="tod-acts">
+        <button class="btn btn-teal" id="td-truth">Truth</button>
+        <button class="btn btn-primary" id="td-dare">Dare</button>
+        <button class="btn" id="td-team">Team dare (pair)</button>
+      </div>
+      <div class="hint" id="td-rule" style="text-align:center;margin-top:12px"></div>
+    </div>
+    <div class="card drawn" id="td-drawn" hidden>
+      <div class="dl" id="td-drawn-l">truth</div>
+      <div class="dt" id="td-drawn-t"></div>
+      <div class="acts">
+        <button class="btn btn-teal" id="td-done">Done ✓</button>
+        <button class="btn" id="td-refuse">Refuse → trivia</button>
+      </div>
+    </div>
+    <div class="card drawn" id="td-trivia" hidden>
+      <div class="dl">trivia tie-breaker — answer right to escape the dare</div>
+      <div class="dt" id="td-trivia-q"></div>
+      <div class="acts">
+        <button class="btn btn-teal" id="td-ans-ok">I know it ✓</button>
+        <button class="btn" id="td-ans-no">No idea</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="td-spicy">Spicy set: off</button>
+      <button class="btn" id="td-mlt" style="margin-left:8px">Most Likely To round →</button>
+    </div>
   </section>
 
   <!-- ============ MOST LIKELY TO ============ -->
@@ -266,6 +312,70 @@ const DARES = [
  "Do ten jumping jacks and say the alphabet backwards from Z.",
  "Balance any small object on your head until the next turn."
 ];
+/* ---- Truth or Dare pools ---- */
+const TRUTHS = [
+ "What is the pettiest reason you have ever muted a group chat?",
+ "What is the most ridiculous excuse you gave to cancel plans when you just wanted to stay home?",
+ "Who in this room has the worst habit when you hang out together?",
+ "What is the last thing you searched on your phone that you would hate to read out loud?",
+ "Have you ever pretended to understand a joke in this group just so you would not have to ask?",
+ "What is the most money you have wasted on something you used once and forgot about?",
+ "If you had to swap phones with one person in this circle for an hour, who would stress you out the least?",
+ "What is a compliment you got years ago that you still randomly brag about in your head?",
+ "Have you ever waved back enthusiastically at someone who was waving at the person behind you?",
+ "Which friend here would you trust least to hold your phone unlocked for two minutes?"
+];
+const TDARES = [
+ "Read your last three sent text messages out loud using a dramatic newsreader voice.",
+ "Let the person to your left pick a random song and lip-sync the chorus like you are on stage.",
+ "Speak in a whisper for the next two full rounds of the game.",
+ "Show the group the fifth photo in your camera roll with zero context first, then explain it.",
+ "Do your best 20-second impression of another person in the room and let everyone guess who it is.",
+ "Balance a lightweight object (like a spoon, bottle cap, or folded napkin) on your head until your next turn.",
+ "Give a 30-second overly serious product review of the closest random item next to you.",
+ "Send a single thumbs-up emoji to the fourth person in your recent chats without explaining why until the next round.",
+ "Stand up and pitch this friend group as a reality TV show in 30 seconds.",
+ "Talk without using the words “yes,” “no,” or “bro” until the circle comes back to you."
+];
+const SPICY_T = [
+ "What's the strongest reaction you have ever faked — laugh, cry, or surprise?",
+ "Which person in this room would cover for your alibi best, and which would sell you instantly?",
+ "What's a habit you have that you would deny until shown evidence?",
+ "What's the most attention you have ever craved in a single moment?",
+ "If your browser history got projected on the wall here, who apologises first?",
+ "What's something you have kept pretending to enjoy for years?",
+ "Which of your opinions would you defend longest at 3am with no evidence?",
+ "What's the riskiest thing you have done purely for the story?"
+];
+const SPICY_D = [
+ "Let the circle read one text out loud — your choice of phone, no vetoes.",
+ "Do your most convincing fake cry and hold it for five seconds.",
+ "Recreate the last time you laughed really hard — face only, no sound.",
+ "Let the person to your left redesign your hairstyle with words only — react, don't fix.",
+ "Confess a tiny crime from this week in a courtroom voice.",
+ "Do a 20-second advert for the worst decision you made this month.",
+ "Keep a straight face while the circle roasts your last photo. Ten seconds.",
+ "Invent a nickname for the person on your right and defend it forever."
+];
+const TRIVIA = [
+ {q:"How many hearts does an octopus have?", a:"Three."},
+ {q:"What is the only mammal that cannot jump?", a:"The elephant."},
+ {q:"Which planet spins the fastest on its axis?", a:"Jupiter."},
+ {q:"What do bees use to communicate the location of food?", a:"A dance."},
+ {q:"How many bones are in the adult human body?", a:"206."},
+ {q:"Which country has the most time zones?", a:"France — 12, including territories."},
+ {q:"What is a group of flamingos called?", a:"A flamboyance."},
+ {q:"How long is an elephant's pregnancy?", a:"About 22 months."}
+];
+const TEAM = [
+ "Pair up: silent charades — act out a movie for 30 seconds, no words.",
+ "Pair up: build the tallest object stack with one hand each, 30 seconds.",
+ "Pair up: sing the same nursery rhyme in two different accents at once.",
+ "Pair up: a 20-second synchronized dance, countdown from three.",
+ "Pair up: tell a two-sentence story alternating sentences, no planning.",
+ "Pair up: mirror each other's moves for 20 seconds without laughing."
+];
+
 const MLT = [
  "Most likely to show up 40 minutes “early”.",
  "Most likely to reply to a group chat meant for someone else.",
@@ -284,7 +394,9 @@ let players = [];          // {name, passes, passesUsed, dares, skips, mlt}
 let batch = 0;             // 0 = first 18 prompts, 1 = batch 2
 let promptIdx = 0, playerIdx = 0;
 let mltIdx = 0, mltVoter = 0, mltTally = {};
-let mode = 'setup';
+let mode = 'setup', curScreen = 'setup';
+let gameMode = 'rr', spicy = false;
+let tod = {turn:0, lastKey:null, trivia:null, pendingDare:null}, todIdx = 0, mltReturn = 'play';
 
 const $ = s=>document.querySelector(s);
 const prompts = ()=>{
@@ -295,12 +407,14 @@ function save(){ try{ localStorage.setItem('roundrobin', JSON.stringify({players
 function load(){
   try{
     const s = JSON.parse(localStorage.getItem('roundrobin')||'null');
-    if(s && Array.isArray(s.players) && s.players.length){ players=s.players; batch=s.batch||0; promptIdx=s.promptIdx||0; playerIdx=s.playerIdx||0; return true; }
+    if(s && Array.isArray(s.players) && s.players.length){ players=s.players; batch=s.batch||0; promptIdx=s.promptIdx||0; playerIdx=s.playerIdx||0;
+      players.forEach(p=>{ p.truths=p.truths||0; p.truthStreak=p.truthStreak||0; p.mlt=p.mlt||0; p.triviaWon=p.triviaWon||0; });
+      return true; }
   }catch(e){}
   return false;
 }
 function toast(t){ $('#toast').textContent=t; $('#toast').classList.add('show'); setTimeout(()=>$('#toast').classList.remove('show'),2200); }
-function show(m){ mode=m; ['setup','play','mlt','sum'].forEach(x=>$('#'+x).hidden = x!==m); }
+function show(m){ mode=m; curScreen=m; ['setup','play','tod','mlt','sum'].forEach(x=>$('#'+x).hidden = x!==m); }
 
 /* ================= SETUP ================= */
 function renderPlayers(){
@@ -318,14 +432,19 @@ function addPlayer(){
   const v = $('#pname').value.trim();
   if(!v) return;
   if(players.some(p=>p.name.toLowerCase()===v.toLowerCase())){ toast('already in the circle'); return; }
-  players.push({name:v, passes:1, passesUsed:0, dares:0, skips:0, mlt:0});
+  players.push({name:v, passes:1, passesUsed:0, dares:0, skips:0, mlt:0, truths:0, truthStreak:0});
   $('#pname').value=''; renderPlayers(); save();
 }
 $('#plist').addEventListener('click', e=>{
   const b=e.target.closest('[data-rm]'); if(!b) return;
   players.splice(+b.dataset.rm,1); renderPlayers(); save();
 });
-$('#start-btn').onclick = ()=>{ show('play'); renderTurn(); };
+$('#mode-rr').onclick = ()=>{ gameMode='rr'; $('#mode-rr').classList.add('on'); $('#mode-tod').classList.remove('on'); };
+$('#mode-tod').onclick = ()=>{ gameMode='tod'; $('#mode-tod').classList.add('on'); $('#mode-rr').classList.remove('on'); };
+$('#start-btn').onclick = ()=>{
+  if(gameMode==='tod'){ show('tod'); renderTod(); }
+  else { show('play'); renderTurn(); }
+};
 
 /* ================= TURN ================= */
 function passDots(p){ return '●'.repeat(p.passes) + '○'.repeat(p.passesUsed); }
@@ -379,8 +498,78 @@ $('#batch-chip').onclick = ()=>{
   promptIdx=0; renderTurn(); toast(batch===0?'batch 1 prompts':'batch 2 — later in the night');
 };
 
+/* ================= TRUTH OR DARE =================
+   House rule: two truths max in a row — on the third
+   consecutive truth turn, Truth locks and the player
+   must take a dare. A dare (solo or team) resets the streak.
+   Refusing a dare triggers a trivia tie-breaker: right =
+   off the hook, wrong = the dare stands.              */
+function tdPick(pool){
+  let v = pool[Math.floor(Math.random()*pool.length)], g=0;
+  while(v===tod.lastKey && g++<3) v = pool[Math.floor(Math.random()*pool.length)];
+  tod.lastKey = v; return v;
+}
+function renderTod(){
+  const p = players[todIdx];
+  $('#tod-n').textContent = 'turn ' + (tod.turn+1);
+  $('#tod-who').textContent = p.name;
+  const s = p.truthStreak||0;
+  $('#tod-streak').textContent = 'truth streak: ' + s + '/2';
+  $('#td-truth').disabled = s>=2;
+  $('#td-rule').textContent = s>=2
+    ? 'Two truths in a row — on your third turn: DARE. Truth is locked.'
+    : 'Two truths max in a row — on the third you must dare.';
+  $('#tod-acts').hidden=false; $('#td-drawn').hidden=true; $('#td-trivia').hidden=true;
+  save();
+}
+function todNext(){ tod.turn++; todIdx=(todIdx+1)%players.length; renderTod(); }
+function showTd(label, text){
+  $('#td-drawn-l').textContent=label; $('#td-drawn-t').textContent=text;
+  $('#tod-acts').hidden=true; $('#td-drawn').hidden=false;
+}
+$('#td-truth').onclick = ()=>{
+  const p=players[todIdx];
+  p.truthStreak=(p.truthStreak||0)+1; p.truths=(p.truths||0)+1;
+  showTd('truth', tdPick(spicy?SPICY_T:TRUTHS));
+  $('#td-refuse').hidden=true;
+};
+$('#td-dare').onclick = ()=>{
+  players[todIdx].truthStreak=0;
+  tod.pendingDare = tdPick(spicy?SPICY_D:TDARES);
+  showTd('dare', tod.pendingDare);
+  $('#td-refuse').hidden=false;
+};
+$('#td-team').onclick = ()=>{
+  players[todIdx].truthStreak=0;
+  const p=players[todIdx], mate=players[(todIdx+1)%players.length];
+  showTd('team dare — '+p.name+' + '+mate.name, tdPick(TEAM));
+  $('#td-refuse').hidden=true;
+};
+$('#td-done').onclick = ()=>todNext();
+$('#td-refuse').onclick = ()=>{
+  tod.trivia = TRIVIA[Math.floor(Math.random()*TRIVIA.length)];
+  $('#td-trivia-q').textContent = tod.trivia.q;
+  $('#td-drawn').hidden=true; $('#td-trivia').hidden=false;
+};
+$('#td-ans-ok').onclick = ()=>{
+  players[todIdx].triviaWon=(players[todIdx].triviaWon||0)+1;
+  toast('off the hook — trivia won');
+  todNext();
+};
+$('#td-ans-no').onclick = ()=>{
+  toast('the dare stands — answer was: '+tod.trivia.a);
+  $('#td-trivia').hidden=true; $('#td-drawn').hidden=false;
+};
+$('#td-spicy').onclick = ()=>{
+  spicy=!spicy;
+  $('#td-spicy').textContent='Spicy set: '+(spicy?'on':'off');
+  $('#td-spicy').classList.toggle('on',spicy);
+};
+$('#td-mlt').onclick = startMLT;
+$('#tod-end').onclick = ()=>renderSum();
+
 /* ================= MOST LIKELY TO ================= */
-function startMLT(){ show('mlt'); mltIdx=0; renderMLT(); }
+function startMLT(){ mltReturn = (curScreen==='tod')?'tod':'play'; show('mlt'); mltIdx=0; renderMLT(); }
 function renderMLT(){
   mltVoter=0; mltTally={};
   $('#mlt-n').textContent=`MLT ${mltIdx+1}/${MLT.length}`;
@@ -415,22 +604,25 @@ function showResults(){
   $('#mlt-results').hidden=false; $('#mlt-next').hidden=false;
 }
 $('#mlt-next-btn').onclick = ()=>{ mltIdx++; if(mltIdx>=MLT.length){ renderSum(); } else renderMLT(); };
-$('#mlt-exit').onclick = ()=>{ show('play'); renderTurn(); };
+$('#mlt-exit').onclick = ()=>{
+  if(mltReturn==='tod'){ show('tod'); renderTod(); }
+  else { show('play'); renderTurn(); }
+};
 $('#mlt-btn').onclick = startMLT;
 
 /* ================= SUMMARY ================= */
 function renderSum(){
   show('sum');
-  const head=`<div class="srow"><span class="sh">player</span><span class="sh sv">pass</span><span class="sh sv">dare</span><span class="sh sv">skip</span><span class="sh sv">MLT</span></div>`;
+  const head=`<div class="srow"><span class="sh">player</span><span class="sh sv">pass</span><span class="sh sv">dare</span><span class="sh sv">skip</span><span class="sh sv">truth</span><span class="sh sv">MLT</span></div>`;
   $('#sum-rows').innerHTML = head + players.map(p=>
-    `<div class="srow"><span>${p.name}</span><span class="sv">${p.passesUsed}</span><span class="sv">${p.dares}</span><span class="sv">${p.skips}</span><span class="sv">${p.mlt||0}</span></div>`).join('');
+    `<div class="srow"><span>${p.name}</span><span class="sv">${p.passesUsed}</span><span class="sv">${p.dares}</span><span class="sv">${p.skips}</span><span class="sv">${p.truths||0}</span><span class="sv">${p.mlt||0}</span></div>`).join('');
   const mvp = players.reduce((a,b)=>(b.mlt||0)>(a.mlt||0)?b:a, players[0]);
   const el=$('#sum-mvp');
   if((mvp.mlt||0)>0){ el.hidden=false; el.textContent=`Most-Likely MVP: ${mvp.name} (${mvp.mlt} votes) — they own the night.`; }
   else el.hidden=true;
 }
 $('#copy-btn').onclick = ()=>{
-  const lines = players.map(p=>`${p.name}: ${p.passesUsed} pass, ${p.dares} dare${p.skips?', '+p.skips+' skip':''}${p.mlt?', '+p.mlt+' MLT vote'+(p.mlt>1?'s':''):''}`);
+  const lines = players.map(p=>`${p.name}: ${p.passesUsed} pass, ${p.dares} dare${p.skips?', '+p.skips+' skip':''}${p.truths?', '+p.truths+' truth':''}${p.mlt?', '+p.mlt+' MLT vote'+(p.mlt>1?'s':''):''}`);
   const txt = 'ROUND ROBIN — end of night\n'+lines.join('\n');
   if(navigator.clipboard) navigator.clipboard.writeText(txt).catch(()=>{});
   toast('summary copied — paste it in the group chat');
