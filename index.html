@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Round Robin — the circle party game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f1e7; --card:#fffdf8; --ink:#232830; --muted:#6e6a63; --faint:#98938a;
+  --line:#e4dccb; --line-strong:#cfc7b4;
+  --coral:#e2593f; --coral-soft:#fbe9e4; --coral-ink:#a83a24;
+  --teal:#0e6f66; --teal-soft:#e2efed; --teal-ink:#0b4f48;
+  --amber:#b45309; --amber-soft:#fbf1e3;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;
+  --body:"DM Sans",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.5}
+.wrap{max-width:640px;margin:0 auto;padding:0 18px 80px}
+header.top{display:flex;align-items:center;gap:10px;padding:20px 0 8px;flex-wrap:wrap}
+.wordmark{font-family:var(--display);font-weight:800;font-size:19px;letter-spacing:.1em}
+.wordmark em{font-style:normal;color:var(--coral)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 11px;font-size:12px;color:var(--muted);font-family:var(--mono)}
+.chip.on{border-color:var(--coral);color:var(--coral-ink);background:var(--coral-soft);font-weight:600}
+button.chip{cursor:pointer}
+.spacer{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(35,40,48,.05),0 12px 30px -18px rgba(35,40,48,.22)}
+.btn{border:1px solid var(--line-strong);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 16px;font-family:var(--body);font-size:14.5px;font-weight:500;cursor:pointer;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--coral);color:var(--coral-ink)}
+.btn-primary{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn-primary:hover{background:var(--coral-ink);border-color:var(--coral-ink);color:#fff}
+.btn-teal{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn-teal:hover{background:var(--teal-ink);border-color:var(--teal-ink);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:active{transform:translateY(1px)}
+
+/* setup */
+h1{font-family:var(--display);font-size:30px;font-weight:800;letter-spacing:-.01em;margin:22px 0 6px}
+.sub{color:var(--muted);margin:0 0 22px;max-width:480px}
+.setup-card{padding:20px}
+.setup-card label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-bottom:7px}
+.addrow{display:flex;gap:8px}
+.addrow input{flex:1;border:1px solid var(--line-strong);border-radius:10px;padding:10px 13px;font-family:var(--body);font-size:15px;background:#fff;color:var(--ink)}
+.addrow input:focus{outline:2px solid var(--coral);outline-offset:1px}
+.plist{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px;min-height:34px}
+.pchip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-strong);background:#fff;border-radius:999px;padding:6px 8px 6px 13px;font-size:14px;font-weight:500}
+.pchip .pdot{width:8px;height:8px;border-radius:50%;background:var(--teal)}
+.pchip .pdot.used{background:var(--line-strong)}
+.pchip button{border:none;background:var(--coral-soft);color:var(--coral-ink);border-radius:50%;width:20px;height:20px;font-size:12px;line-height:1;cursor:pointer}
+.startrow{margin-top:18px}
+.hint{font-size:12.5px;color:var(--faint);margin-top:10px;font-family:var(--mono)}
+
+/* play */
+.prog{display:flex;align-items:center;gap:10px;margin:20px 0 12px;flex-wrap:wrap}
+.prog .bar{flex:1;min-width:120px;height:6px;background:var(--line);border-radius:999px;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--coral);border-radius:999px;transition:width .3s}
+.prog .n{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.prog .end{border:none;background:none;color:var(--faint);font-size:12.5px;cursor:pointer;text-decoration:underline}
+.pcard{padding:26px 24px;text-align:center}
+.pcat{display:inline-block;font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--teal-ink);background:var(--teal-soft);border-radius:999px;padding:4px 12px;margin-bottom:16px}
+.prompt{font-family:var(--display);font-weight:600;font-size:23px;line-height:1.3;letter-spacing:-.01em;max-width:520px;margin:0 auto}
+.whose{margin-top:20px;font-size:14px;color:var(--muted)}
+.whose b{color:var(--coral-ink);font-size:15.5px}
+.passes{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--teal)}
+.acts{display:flex;gap:9px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.acts .btn{min-width:130px}
+.drawn{padding:24px;text-align:center;margin-top:14px}
+.drawn .dl{font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+.drawn .dt{font-size:17px;font-weight:500;margin:10px auto 16px;max-width:460px}
+.toolbar{display:flex;justify-content:center;margin-top:18px}
+
+/* mlt */
+.vote{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:18px}
+.vote .btn{min-width:104px}
+.results{margin-top:18px;display:flex;flex-direction:column;gap:8px}
+.rrow{display:grid;grid-template-columns:110px 1fr 30px;gap:10px;align-items:center;font-size:13.5px}
+.rrow .rb{height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+.rrow .rb i{display:block;height:100%;background:var(--teal);border-radius:999px}
+.rrow .rn{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
+
+/* summary */
+.sum-card{padding:22px}
+.sum-card h2{font-family:var(--display);font-size:20px;margin:0 0 4px}
+.srow{display:grid;grid-template-columns:1.2fr repeat(4,auto);gap:8px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px;align-items:center}
+.srow .sh{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.srow .sv{font-family:var(--mono);font-size:13px;text-align:center;min-width:26px}
+.mvp{margin-top:16px;padding:12px 16px;background:var(--amber-soft);border-radius:12px;color:var(--amber);font-weight:500;font-size:14px}
+.sum-acts{display:flex;gap:9px;margin-top:18px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fffdf8;border-radius:999px;padding:9px 18px;font-size:13px;font-family:var(--mono);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:70}
+#toast.show{opacity:1;transform:translateX(-50%)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="wordmark">ROUND<em>ROBIN</em></div>
+    <span class="chip">circle party game</span>
+    <div class="spacer"></div>
+    <button class="chip" id="batch-chip" title="Second batch for later in the night">batch 1</button>
+  </header>
+
+  <!-- ============ SETUP ============ -->
+  <section id="setup">
+    <h1>Sit in a circle.</h1>
+    <p class="sub">Everyone gets <strong>one free pass</strong>. Go round-robin through the prompts —
+    if someone spends their pass, the group picks a harmless dare or a bonus question instead.
+    One phone, passed around.</p>
+    <div class="card setup-card">
+      <label for="pname">Who's in the circle?</label>
+      <div class="addrow">
+        <input type="text" id="pname" placeholder="a name, then Add" maxlength="18">
+        <button class="btn btn-teal" id="add-btn">Add</button>
+      </div>
+      <div class="plist" id="plist"></div>
+      <div class="startrow">
+        <button class="btn btn-primary" id="start-btn" disabled>Start the circle →</button>
+      </div>
+      <div class="hint" id="setup-hint">add at least 2 players · each starts with 1 pass ●</div>
+    </div>
+  </section>
+
+  <!-- ============ PLAY ============ -->
+  <section id="play" hidden>
+    <div class="prog">
+      <span class="n" id="prog-n">prompt 1/18</span>
+      <span class="bar"><i id="prog-bar" style="width:0%"></i></span>
+      <button class="end" id="end-btn">end night</button>
+    </div>
+    <div class="card pcard">
+      <span class="pcat" id="pcat">Quick Warm-Ups</span>
+      <p class="prompt" id="pprompt"></p>
+      <div class="whose">It's <b id="pwho"></b>'s turn · <span class="passes" id="ppasses"></span></div>
+      <div class="acts" id="acts">
+        <button class="btn btn-teal" id="a-answer">Answered ✓</button>
+        <button class="btn" id="a-pass">Use my pass</button>
+        <button class="btn" id="a-skip">Skip → dare</button>
+      </div>
+    </div>
+    <div class="card drawn" id="passchoice" hidden>
+      <div class="dl">the group chooses</div>
+      <div class="dt">Spend the pass on…</div>
+      <div class="acts">
+        <button class="btn btn-primary" id="pc-dare">Draw a dare</button>
+        <button class="btn btn-teal" id="pc-bonus">Bonus question</button>
+      </div>
+    </div>
+    <div class="card drawn" id="drawn" hidden>
+      <div class="dl" id="drawn-l">dare drawn</div>
+      <div class="dt" id="drawn-t"></div>
+      <div class="acts"><button class="btn btn-primary" id="drawn-done">Done → next player</button></div>
+    </div>
+    <div class="toolbar"><button class="btn" id="mlt-btn">Most Likely To round →</button></div>
+  </section>
+
+  <!-- ============ MOST LIKELY TO ============ -->
+  <section id="mlt" hidden>
+    <div class="prog">
+      <span class="n" id="mlt-n">MLT 1/10</span>
+      <span class="bar"><i id="mlt-bar" style="width:0%"></i></span>
+      <button class="end" id="mlt-exit">back to game</button>
+    </div>
+    <div class="card pcard">
+      <span class="pcat">Most Likely To</span>
+      <p class="prompt" id="mlt-prompt"></p>
+      <div class="whose" id="mlt-voter"></div>
+      <div class="vote" id="mlt-vote"></div>
+      <div class="results" id="mlt-results" hidden></div>
+      <div class="acts" id="mlt-next" hidden>
+        <button class="btn btn-primary" id="mlt-next-btn">Next prompt →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SUMMARY ============ -->
+  <section id="sum" hidden>
+    <div class="prog"><span class="n">end of night</span></div>
+    <div class="card sum-card">
+      <h2>The circle, accounted for</h2>
+      <p class="sub" style="margin-bottom:14px">Passes spent, dares drawn, skips and Most-Likely votes.</p>
+      <div id="sum-rows"></div>
+      <div class="mvp" id="sum-mvp" hidden></div>
+      <div class="sum-acts">
+        <button class="btn btn-teal" id="copy-btn">Copy summary for the group chat</button>
+        <button class="btn" id="new-btn">New circle</button>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ================= DATA ================= */
+const BATCHES = [
+ {label:'Quick Warm-Ups', prompts:[
+  "What is the dumbest reason you have ever been late to meet someone?",
+  "Which song in your playlist would embarrass you most if it started blasting right now?",
+  "What is a food combination you swear tastes good that everyone else judges you for?",
+  "What was the worst haircut or outfit phase you actually felt confident in?",
+  "If your phone battery died in town with no charger, how long would you survive before panicking?",
+  "What is a small, completely harmless lie you told that got way out of hand?"]},
+ {label:'Group Roasts & Hot Takes', prompts:[
+  "Who in this room would get voted off first on a survival show, and why?",
+  "Who here is most likely to accidentally reply to a group chat message meant for someone else?",
+  "If we started a business together tomorrow, what job would each person get stuck with?",
+  "What is a popular movie, show, or trend that you secretly think is overrated?",
+  "Who in the group takes the longest to get ready after saying “I'm leaving the house now”?",
+  "If someone made a comedy movie about this friend group, which moment would definitely be in the trailer?"]},
+ {label:'Absurd Scenarios', prompts:[
+  "You have to eat one meal every day for a whole month for KSh 100,000 — what do you pick so you don't lose your mind?",
+  "If animals could talk, which one would be the rudest to strangers?",
+  "You get one useless superpower (like always plugging in a USB right on the first try) — what do you choose?",
+  "What everyday object would cause the most chaos if it suddenly disappeared for 24 hours?",
+  "If you had to give a 10-minute talk right now with zero prep, what random topic could you easily rant about?",
+  "You win a free trip anywhere, but you have to travel with the last person you texted — how fun is that trip?"]},
+ {label:'Batch 2 · Warm-Ups', prompts:[
+  "What's the most useless thing you own that you would still defend in a debate?",
+  "Which celebrity would play you in a movie about your worst day?",
+  "What smell instantly ruins your mood for no logical reason?",
+  "If your life had a loading screen, what would the funny tip say?",
+  "What's a fashion trend you followed exactly once and never again?",
+  "Which app on your phone do you open most out of habit, not need?"]},
+ {label:'Batch 2 · Roasts', prompts:[
+  "Who here would survive longest on a reality show purely by being dramatic?",
+  "Who is most likely to narrate their own life in voiceover?",
+  "What's a hill this group will definitely die on someday?",
+  "Who takes the most photos per trip and still sends the blurry ones?",
+  "If the group opened a restaurant, which dish would be on the menu forever?",
+  "Who is most likely to become a cult leader over a board game?"]},
+ {label:'Batch 2 · Absurd', prompts:[
+  "You must enter every talent show as a magician's assistant — which trick do you choose?",
+  "If furniture could rate your decorating style, what score would your room get?",
+  "You get a theme song every time you enter a room — what genre is most embarrassing?",
+  "Your pet writes a review of you — one star or five? What's the headline?",
+  "If the group were cast in a sitcom, who gets the spin-off, and why is it unfair?",
+  "You must rename every street in your town — what's the first street called?"]}
+];
+const BONUS = [
+ "Sell the object to your left for 30 seconds as if it's revolutionary.",
+ "Name five countries whose flag you could draw from memory.",
+ "Describe your group chat in exactly three emoji, then decode them.",
+ "Impersonate someone in the circle until they guess who it is.",
+ "Recite three brand slogans from memory, no mistakes.",
+ "Invent a handshake with the person on your right in 20 seconds.",
+ "Defend a conspiracy theory you only half believe, for 45 seconds.",
+ "What's the worst advice you ever took? Explain it sincerely.",
+ "Rank the players here by cooking skill — justify last place.",
+ "Give a weather forecast for your week, including one dramatic warning."
+];
+const DARES = [
+ "Airport announcement: introduce yourself like a departing flight.",
+ "Text someone “you were right” with zero context and don't explain.",
+ "A 30-second robot dance — the joints must click audibly.",
+ "Movie-trailer voice: narrate what's happening in this room for 20 seconds.",
+ "Give the person on your left a compliment in exactly five words.",
+ "Recreate your most-used emoji as a pose. Hold it.",
+ "Nature-documentary voice: narrate your last meal.",
+ "Show your lock screen and defend it like a lawyer.",
+ "Invent a two-person handshake with your neighbour in 20 seconds.",
+ "Sing one line of the song stuck in your head today. Loudly.",
+ "Do ten jumping jacks and say the alphabet backwards from Z.",
+ "Balance any small object on your head until the next turn."
+];
+const MLT = [
+ "Most likely to show up 40 minutes “early”.",
+ "Most likely to reply to a group chat meant for someone else.",
+ "Most likely to become a reality-show villain.",
+ "Most likely to lose their phone in a taxi.",
+ "Most likely to pretend to sleep on a bus.",
+ "Most likely to adopt three more plants.",
+ "Most likely to negotiate a discount on anything.",
+ "Most likely to narrate their cooking like a chef.",
+ "Most likely to screenshot this game and deny it.",
+ "Most likely to be the last one standing in a zombie apocalypse."
+];
+
+/* ================= STATE ================= */
+let players = [];          // {name, passes, passesUsed, dares, skips, mlt}
+let batch = 0;             // 0 = first 18 prompts, 1 = batch 2
+let promptIdx = 0, playerIdx = 0;
+let mltIdx = 0, mltVoter = 0, mltTally = {};
+let mode = 'setup';
+
+const $ = s=>document.querySelector(s);
+const prompts = ()=>{
+  const b = batch===0 ? BATCHES.slice(0,3) : BATCHES.slice(3,6);
+  return b.flatMap(s=>s.prompts.map(p=>({p,cat:s.label})));
+};
+function save(){ try{ localStorage.setItem('roundrobin', JSON.stringify({players,batch,promptIdx,playerIdx})); }catch(e){} }
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem('roundrobin')||'null');
+    if(s && Array.isArray(s.players) && s.players.length){ players=s.players; batch=s.batch||0; promptIdx=s.promptIdx||0; playerIdx=s.playerIdx||0; return true; }
+  }catch(e){}
+  return false;
+}
+function toast(t){ $('#toast').textContent=t; $('#toast').classList.add('show'); setTimeout(()=>$('#toast').classList.remove('show'),2200); }
+function show(m){ mode=m; ['setup','play','mlt','sum'].forEach(x=>$('#'+x).hidden = x!==m); }
+
+/* ================= SETUP ================= */
+function renderPlayers(){
+  $('#plist').innerHTML = players.map((p,i)=>
+    `<span class="pchip"><span class="pdot${p.passes?'':' used'}"></span>${p.name.replace(/</g,'&lt;')}
+     <button data-rm="${i}" aria-label="remove ${p.name}">×</button></span>`).join('');
+  $('#start-btn').disabled = players.length<2;
+  $('#setup-hint').textContent = players.length<2
+    ? 'add at least 2 players · each starts with 1 pass ●'
+    : players.length+' players · '+players.length+' passes in play';
+}
+$('#add-btn').onclick = addPlayer;
+$('#pname').addEventListener('keydown', e=>{ if(e.key==='Enter') addPlayer(); });
+function addPlayer(){
+  const v = $('#pname').value.trim();
+  if(!v) return;
+  if(players.some(p=>p.name.toLowerCase()===v.toLowerCase())){ toast('already in the circle'); return; }
+  players.push({name:v, passes:1, passesUsed:0, dares:0, skips:0, mlt:0});
+  $('#pname').value=''; renderPlayers(); save();
+}
+$('#plist').addEventListener('click', e=>{
+  const b=e.target.closest('[data-rm]'); if(!b) return;
+  players.splice(+b.dataset.rm,1); renderPlayers(); save();
+});
+$('#start-btn').onclick = ()=>{ show('play'); renderTurn(); };
+
+/* ================= TURN ================= */
+function passDots(p){ return '●'.repeat(p.passes) + '○'.repeat(p.passesUsed); }
+function renderTurn(){
+  const all = prompts();
+  if(promptIdx >= all.length){ renderSum(); return; }
+  const item = all[promptIdx];
+  const p = players[playerIdx];
+  $('#prog-n').textContent = `prompt ${promptIdx+1}/${all.length}`;
+  $('#prog-bar').style.width = (promptIdx/all.length*100)+'%';
+  $('#pcat').textContent = item.cat;
+  $('#pprompt').textContent = item.p;
+  $('#pwho').textContent = p.name;
+  $('#ppasses').textContent = passDots(p);
+  $('#a-pass').textContent = p.passes ? `Use my pass (${p.passes})` : 'No passes left';
+  $('#a-pass').disabled = !p.passes;
+  $('#acts').hidden=false; $('#passchoice').hidden=true; $('#drawn').hidden=true;
+  save();
+}
+function nextTurn(){
+  promptIdx++; playerIdx=(playerIdx+1)%players.length;
+  renderTurn();
+}
+$('#a-answer').onclick = ()=>{ nextTurn(); };
+$('#a-pass').onclick = ()=>{
+  players[playerIdx].passes--; players[playerIdx].passesUsed++;
+  $('#acts').hidden=true; $('#passchoice').hidden=false;
+};
+$('#pc-dare').onclick = ()=>{ draw('dare drawn'); };
+$('#pc-bonus').onclick = ()=>{
+  const b = BONUS[Math.floor(Math.random()*BONUS.length)];
+  $('#drawn-l').textContent='bonus question';
+  $('#drawn-t').textContent=b;
+  $('#passchoice').hidden=true; $('#drawn').hidden=false;
+};
+$('#a-skip').onclick = ()=>{ players[playerIdx].skips++; draw('skip → dare drawn'); };
+function draw(label){
+  const d = DARES[Math.floor(Math.random()*DARES.length)];
+  players[playerIdx].dares++;
+  $('#drawn-l').textContent=label;
+  $('#drawn-t').textContent=d;
+  $('#passchoice').hidden=true; $('#acts').hidden=true; $('#drawn').hidden=false;
+  save();
+}
+$('#drawn-done').onclick = ()=>nextTurn();
+$('#end-btn').onclick = ()=>renderSum();
+$('#batch-chip').onclick = ()=>{
+  batch = batch===0?1:0;
+  $('#batch-chip').textContent = batch===0?'batch 1':'batch 2';
+  $('#batch-chip').classList.toggle('on', batch===1);
+  promptIdx=0; renderTurn(); toast(batch===0?'batch 1 prompts':'batch 2 — later in the night');
+};
+
+/* ================= MOST LIKELY TO ================= */
+function startMLT(){ show('mlt'); mltIdx=0; renderMLT(); }
+function renderMLT(){
+  mltVoter=0; mltTally={};
+  $('#mlt-n').textContent=`MLT ${mltIdx+1}/${MLT.length}`;
+  $('#mlt-bar').style.width=(mltIdx/MLT.length*100)+'%';
+  $('#mlt-prompt').textContent=MLT[mltIdx];
+  $('#mlt-results').hidden=true; $('#mlt-next').hidden=true;
+  renderVote();
+}
+function renderVote(){
+  const v = players[mltVoter];
+  $('#mlt-voter').innerHTML = `<b>${v.name}</b>, who is it? (tap a name)`;
+  $('#mlt-vote').innerHTML = players.map((p,i)=>
+    `<button class="btn" data-v="${i}">${p.name}</button>`).join('');
+}
+$('#mlt-vote').addEventListener('click', e=>{
+  const b=e.target.closest('[data-v]'); if(!b) return;
+  const t=+b.dataset.v;
+  mltTally[t]=(mltTally[t]||0)+1;
+  players[t].mlt=(players[t].mlt||0)+1;
+  mltVoter++;
+  if(mltVoter<players.length){ renderVote(); }
+  else { showResults(); }
+});
+function showResults(){
+  $('#mlt-voter').textContent='the circle has spoken';
+  $('#mlt-vote').innerHTML='';
+  const max=Math.max(...players.map((_,i)=>mltTally[i]||0),1);
+  $('#mlt-results').innerHTML = players.map((p,i)=>{
+    const n=mltTally[i]||0;
+    return `<div class="rrow"><span>${p.name}</span><span class="rb"><i style="width:${n/max*100}%"></i></span><span class="rn">${n}</span></div>`;
+  }).join('');
+  $('#mlt-results').hidden=false; $('#mlt-next').hidden=false;
+}
+$('#mlt-next-btn').onclick = ()=>{ mltIdx++; if(mltIdx>=MLT.length){ renderSum(); } else renderMLT(); };
+$('#mlt-exit').onclick = ()=>{ show('play'); renderTurn(); };
+$('#mlt-btn').onclick = startMLT;
+
+/* ================= SUMMARY ================= */
+function renderSum(){
+  show('sum');
+  const head=`<div class="srow"><span class="sh">player</span><span class="sh sv">pass</span><span class="sh sv">dare</span><span class="sh sv">skip</span><span class="sh sv">MLT</span></div>`;
+  $('#sum-rows').innerHTML = head + players.map(p=>
+    `<div class="srow"><span>${p.name}</span><span class="sv">${p.passesUsed}</span><span class="sv">${p.dares}</span><span class="sv">${p.skips}</span><span class="sv">${p.mlt||0}</span></div>`).join('');
+  const mvp = players.reduce((a,b)=>(b.mlt||0)>(a.mlt||0)?b:a, players[0]);
+  const el=$('#sum-mvp');
+  if((mvp.mlt||0)>0){ el.hidden=false; el.textContent=`Most-Likely MVP: ${mvp.name} (${mvp.mlt} votes) — they own the night.`; }
+  else el.hidden=true;
+}
+$('#copy-btn').onclick = ()=>{
+  const lines = players.map(p=>`${p.name}: ${p.passesUsed} pass, ${p.dares} dare${p.skips?', '+p.skips+' skip':''}${p.mlt?', '+p.mlt+' MLT vote'+(p.mlt>1?'s':''):''}`);
+  const txt = 'ROUND ROBIN — end of night\n'+lines.join('\n');
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).catch(()=>{});
+  toast('summary copied — paste it in the group chat');
+};
+$('#new-btn').onclick = ()=>{
+  players=[]; promptIdx=0; playerIdx=0;
+  try{ localStorage.removeItem('roundrobin'); }catch(e){}
+  renderPlayers(); show('setup');
+};
+
+/* ================= BOOT ================= */
+if(load()){ renderPlayers(); if(players.length>=2){ show('play'); renderTurn(); } else { show('setup'); renderPlayers(); } }
+else { renderPlayers(); show('setup'); }
+</script>
+</body>
+</html>
